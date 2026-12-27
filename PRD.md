@@ -1,6 +1,6 @@
 # Meeting Notes to Tasks: Product Requirements
 
-Status: approved on 27 December 2026. No code has been written yet.
+Status: approved on 27 December 2026. The first version was built the same day and is live at <https://meeting-notes-to-tasks.netlify.app>. Real phone checks and the accuracy test on real notes are still to do.
 Look and layout are covered in [DESIGN.md](DESIGN.md).
 
 ## 1. Purpose
@@ -31,9 +31,11 @@ Test the app on five real sets of meeting notes, with private details changed, t
 
 If it misses the first two targets, fix the rules before adding any feature.
 
+**Results so far (27 December 2026):** on three sets of practice notes, the app found 14 of 16 tasks (88%) and made no wrong suggestions. Those notes were written for testing, so the check on five real sets is still open.
+
 ## 4. Core feature: find tasks in notes
 
-1. The user pastes notes and selects **Find tasks**.
+1. The user pastes notes and selects **Extract tasks**.
 2. The app applies built-in rules to each line. It does not use AI or send the notes anywhere.
 3. A review list shows the tasks found. The user can edit, remove or add tasks.
 4. Nothing is saved until the user selects **Save tasks**.
@@ -70,7 +72,7 @@ Rules are checked in this order. Capital letters do not matter, except in names.
 
 ### Meeting title and date
 
-If the first line is not a bullet, it is suggested as the title. The meeting date starts as today and is not guessed from the notes. Both can be edited before **Find tasks**. The review list shows the meeting date, because every due date depends on it.
+If the first line is not a bullet, it is suggested as the title. The meeting date starts as today and is not guessed from the notes. Both can be edited before **Extract tasks**. The review list shows the meeting date, because every due date depends on it.
 
 ## 5. Small features
 
@@ -145,7 +147,7 @@ Overdue is worked out when tasks are shown, not stored. A version number is save
 - Put online as plain files at one secure (https) web address, used by both laptop and phone. Anyone with the address can open the app, but not see another person's notes.
 - Needs an internet connection to open. Once open, finding and saving tasks works without one.
 - Makes no requests to outside services, including for fonts or analytics.
-- Tested in current versions of Chrome and Edge on a laptop, Safari on iPhone, and Chrome on Android. Other browsers may work but are not checked in this version.
+- Meant for current versions of Chrome and Edge on a laptop, Safari on iPhone, and Chrome on Android. The real phone checks are still to do. Other browsers may work but are not checked in this version.
 
 ## 9. Not in this version
 
@@ -184,22 +186,22 @@ Weekly Ops Meeting - 12 Jan
 | Book the venue | Omar | 20 Jan 2027 |
 | Update the client contact list | No owner | No date |
 
-**Everything else**
+**Everything else.** A tick means it was checked during building, in a desktop browser. The rest are still to be done or fully checked.
 
 - [ ] The targets in "How we will know it works" are met.
-- [ ] Tasks can be edited, removed and added during review, and only saved ones appear in Tasks.
-- [ ] A missed task can be added to a saved meeting, and saved tasks can be edited.
-- [ ] Meetings, tasks and done status are unchanged after a refresh and a browser restart.
-- [ ] Owner and status filters work alone and together.
-- [ ] A task due yesterday is overdue. One due today is not, and neither is a done task.
-- [ ] **Copy tasks** copies only the tasks shown, in the format in section 5.
-- [ ] Each task links to its meeting, where the original notes are unchanged.
-- [ ] Deleting a task or a meeting asks first.
-- [ ] With the app open in two tabs, a change in each tab is kept in both.
+- [x] Tasks can be edited, removed and added during review, and only saved ones appear in Tasks.
+- [x] A missed task can be added to a saved meeting, and saved tasks can be edited.
+- [x] Meetings, tasks and done status are unchanged after a refresh and a browser restart.
+- [x] Owner and status filters work alone and together.
+- [x] A task due yesterday is overdue. One due today is not, and neither is a done task.
+- [x] **Copy tasks** copies only the tasks shown, in the format in section 5.
+- [x] Each task links to its meeting, where the original notes are unchanged.
+- [x] Deleting a task or a meeting asks first.
+- [x] With the app open in two tabs, a change in each tab is kept in both.
 - [ ] Every item under "Behaviour to handle" works as described.
-- [ ] Notes containing HTML are shown as plain text and never run.
+- [x] Notes containing HTML are shown as plain text and never run.
 - [ ] All screens work at 360 px wide without sideways scrolling, and by keyboard alone.
-- [ ] The browser's network panel shows no requests to outside services.
+- [x] The browser's network panel shows no requests to outside services.
 - [ ] On a real phone, a user can open the web address, paste notes, save tasks, tick one off, copy the list, and find everything still there after closing and reopening the browser.
 - [ ] On iPhone, the app also works from the Home Screen and keeps its data there.
 
@@ -214,8 +216,9 @@ These details did not come up in the interview. They were approved with this doc
 
 **Decided:** the laptop and phone keep separate lists.
 
-**Needed from you** (none of these hold up the start of building)
+**Decided since approval:** the app is hosted on Netlify, and should work on both iPhone and Android.
 
-1. **Your phone:** is it an iPhone or Android? You will need to run the real phone checks on it.
-2. **Where to put it online:** which hosting service to use. Nothing goes online without your approval.
-3. **Test notes:** five real sets of meeting notes, with names and private details changed.
+**Still needed**
+
+1. **Phone checks:** on a real iPhone and a real Android phone.
+2. **Test notes:** five real sets of meeting notes, with names and private details changed.
