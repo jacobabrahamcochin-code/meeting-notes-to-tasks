@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meeting Notes to Tasks</title>
+  <link rel="icon" href="icons/home-screen.png">
+  <link rel="apple-touch-icon" href="icons/home-screen.png">
+  <meta name="apple-mobile-web-app-title" content="Meeting Tasks">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container">
+      <span class="app-name">Meeting Notes to Tasks</span>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#tasks">Tasks</a>
+        <a href="#meetings">Meetings</a>
+        <a href="#new-meeting">New meeting</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="tasks-screen" hidden>
+      <aside class="home-note" id="home-note" aria-label="Home Screen tip" hidden>
+        <p>Add this app to your Home Screen before you start, so Safari doesn't clear your tasks. Tap Share, then Add to Home Screen.</p>
+        <p id="home-note-saved" hidden>Tasks you've already saved here in Safari won't move to the Home Screen app.</p>
+        <button type="button" class="button button-text" id="dismiss-home-note">Dismiss</button>
+      </aside>
+      <div class="title-row">
+        <h1 tabindex="-1">Tasks</h1>
+        <button type="button" class="button button-secondary" id="copy-tasks" hidden>Copy tasks</button>
+      </div>
+      <p class="error load-error" role="alert" hidden>Your saved data can't be read. Browser storage may be blocked, or the data may be damaged. Nothing has been deleted.</p>
+      <div class="saved-content">
+        <p class="lead" id="tasks-count"></p>
+        <div class="panel empty" id="tasks-empty" hidden>
+          <p>Paste your meeting notes to get a list of tasks, each with an owner and due date. Saved tasks appear here.</p>
+          <a class="button button-primary" href="#new-meeting">New meeting</a>
+        </div>
+        <form class="filters" id="filters" autocomplete="off" hidden>
+          <div class="filter" role="radiogroup" aria-labelledby="status-label">
+            <span class="filter-label" id="status-label">Status</span>
+            <div class="status-options">
+              <label><input type="radio" name="status" value="open" checked><span>Open</span></label>
+              <label><input type="radio" name="status" value="overdue"><span>Overdue</span></label>
+              <label><input type="radio" name="status" value="done"><span>Done</span></label>
+              <label><input type="radio" name="status" value="all"><span>All</span></label>
+            </div>
+          </div>
+          <div class="filter filter-owner">
+            <label class="filter-label" for="owner-filter">Owner</label>
+            <select id="owner-filter"></select>
+          </div>
+        </form>
+        <ul class="task-list" id="saved-tasks"></ul>
+        <div class="panel empty" id="no-matches" hidden>
+          <p>No tasks match these filters.</p>
+          <button type="button" class="button button-text" id="clear-filters">Clear filters</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="meetings-screen" hidden>
+      <h1 tabindex="-1">Meetings</h1>
+      <p class="error load-error" role="alert" hidden>Your saved data can't be read. Browser storage may be blocked, or the data may be damaged. Nothing has been deleted.</p>
+      <div class="saved-content">
+        <div class="panel empty" id="meetings-empty" hidden>
+          <p>No meetings yet. Each meeting you save appears here with its tasks and original notes.</p>
+          <a class="button button-primary" href="#new-meeting">New meeting</a>
+        </div>
+        <ul class="task-list" id="meeting-list"></ul>
+      </div>
+    </section>
+
+    <section id="meeting-screen" hidden>
+      <h1 tabindex="-1" id="meeting-heading">Meeting</h1>
+      <p class="error load-error" role="alert" hidden>Your saved data can't be read. Browser storage may be blocked, or the data may be damaged. Nothing has been deleted.</p>
+      <div class="saved-content">
+        <div class="panel empty" id="meeting-missing" hidden>
+          <p>This meeting may have been deleted.</p>
+          <a class="button button-primary" href="#meetings">See all meetings</a>
+        </div>
+        <div id="meeting-content">
+          <p class="lead" id="meeting-summary"></p>
+          <ul class="task-list" id="meeting-tasks" aria-label="Tasks"></ul>
+          <ul class="task-list" id="new-task" aria-label="New task"></ul>
+          <button type="button" class="button button-secondary" id="add-to-meeting">Add task</button>
+          <h2 class="notes-heading">Original notes</h2>
+          <div class="meeting-notes" id="meeting-notes"></div>
+          <button type="button" class="button button-text" id="delete-meeting">Delete meeting</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes-screen" hidden>
+      <h1 tabindex="-1">New meeting</h1>
+      <form class="panel" id="notes-form" autocomplete="off" novalidate>
+        <div class="panel-card">
+        <div class="field">
+          <label for="notes">Meeting notes</label>
+          <textarea id="notes" rows="12" placeholder="Paste your notes here, one point per line" aria-describedby="notes-hint"></textarea>
+          <p class="hint" id="notes-hint">Your notes stay in this browser.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="meeting-title">Title</label>
+            <input type="text" id="meeting-title">
+          </div>
+          <div class="field field-date">
+            <label for="meeting-date">Meeting date</label>
+            <input type="date" id="meeting-date" max="9999-12-31" required aria-describedby="date-hint date-error">
+            <p class="hint" id="date-hint">Due dates are worked out from this date.</p>
+            <p class="error" id="date-error" hidden>Enter the meeting date.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="button button-primary" id="extract" disabled>Extract tasks</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="review-screen" hidden>
+      <h1 tabindex="-1">Review tasks</h1>
+      <div class="review-summary">
+        <p class="lead" id="review-summary"></p>
+        <button type="button" class="button button-text" id="back-to-notes">Back to notes</button>
+      </div>
+      <ul class="task-list" id="review-list"></ul>
+      <button type="button" class="button button-secondary" id="add-task">Add task</button>
+      <div class="save-row">
+        <button type="button" class="button button-primary" id="save-tasks">Save tasks</button>
+        <p class="error" id="save-error" role="alert" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="message-bar" id="message-bar" role="status"></div>
+
+  <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-text">
+    <h2 id="replace-title">Replace your edited list?</h2>
+    <p id="replace-text">Extracting tasks again will discard the changes you made to the review list.</p>
+    <form method="dialog" class="dialog-buttons">
+      <button class="button button-text" value="keep" autofocus>Keep edited list</button>
+      <button class="button button-delete" value="replace">Replace list</button>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+    <h2 id="delete-title">Delete this task?</h2>
+    <p id="delete-text"></p>
+    <form method="dialog" class="dialog-buttons">
+      <button class="button button-text" value="cancel" autofocus>Cancel</button>
+      <button class="button button-delete" value="delete" id="delete-confirm">Delete task</button>
+    </form>
+  </dialog>
+
+  <template id="task-fields">
+    <li class="task-card">
+      <div class="field">
+        <label>Task <textarea rows="1" data-field="description"></textarea></label>
+        <p class="error" data-error="description" hidden>Enter a description, or remove this task.</p>
+      </div>
+      <div class="review-details">
+        <div class="field">
+          <label>Owner <input type="text" data-field="owner"></label>
+        </div>
+        <div class="field">
+          <label>Due <input type="date" data-field="dueDate" max="9999-12-31"></label>
+          <p class="error" data-error="dueDate" hidden>Enter a full date, or clear it.</p>
+        </div>
+        <button type="button" class="button button-text" data-remove>Remove</button>
+      </div>
+      <p class="source" data-source hidden></p>
+    </li>
+  </template>
+
+  <script src="js/extract.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
