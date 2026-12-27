@@ -38,7 +38,7 @@ If it misses the first two targets, fix the rules before adding any feature.
 3. A review list shows the tasks found. The user can edit, remove or add tasks.
 4. Nothing is saved until the user selects **Save tasks**.
 
-Expected input is short, rough English bullets, with one point per line.
+Expected input is short, rough English bullets. A line with several sentences is checked one sentence at a time, so it can give more than one task.
 
 ### Rules for finding tasks
 
@@ -51,10 +51,14 @@ Rules are checked in this order. Capital letters do not matter, except in names.
 | 3 | Starts with a name, "We", "I" or "Team", then "to", "will", "needs to" or "must" | Task, with the name as owner if there is one |
 | 4 | Contains "need to", "needs to" or "must", but not "no need to" or "don't need to" | Task |
 | 5 | Contains "by" followed by a date or weekday | Task |
-| 6 | Anything else | Not a task |
+| 6 | Starts with a common action word, such as "Send", "Book", "Fix" or "Review" | Task, with "No owner" |
+| 7 | Anything else | Not a task |
 
 - **Name:** one or two words that each start with a capital letter. "We", "I", "Team" and common opening words such as "Need", "Plan" and "Want" are not names. "Speaker" followed by a number, such as "Speaker 2", also counts as a name.
 - **Owner:** taken from "Name to", "Name will", "Name needs to" or "Name must", including after "Action:". "Must be" does not give an owner, because in "Report must be sent" the report is not a person. "Sara and Omar to ..." gives one task owned by "Sara and Omar". If no name is found, the task shows "No owner".
+- **Action words:** a fixed list in `js/extract.js`. "Please", "Then", "Yes,", "Remember to" and similar openings before the word are skipped. These are not tasks: a question, a heading that ends in a colon, "Build it" with nothing more specific, and a line where the word is really a noun, such as "Test results were good" or "Update from Omar".
+- **After "Decision:", "Discussed", "Note:" or "FYI":** later sentences on the same line do not count as tasks because of an action word alone.
+- **Title:** when the first line is a title above a bulleted list, an action word in it does not make it a task. "Meeting", "Notes", "Minutes" and "Agenda" are not names.
 - **Description:** bullet marks, labels such as "Action:", the owner and the due date are removed. "Sara to send revised budget by Friday" becomes "Send revised budget".
 
 ### Rules for dates

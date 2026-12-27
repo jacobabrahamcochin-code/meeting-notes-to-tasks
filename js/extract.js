@@ -29,6 +29,39 @@ const TaskExtractor = (() => {
   const NO_OBLIGATION = /\b(?:no|don't)\s+need\s+to\b/i;
   const OPENING_OBLIGATION = /^(?:(?:we|i|team)\s+)?(?:needs?\s+to|must)\s+/i;
 
+  // Words that start an instruction, such as "Send the budget".
+  const ACTION_WORDS = new Set((
+    'add agree analyse analyze approve arrange ask assign audit book build buy call cancel capture ' +
+    'change chase check circulate clarify clean close collect compare complete confirm connect ' +
+    'contact coordinate copy correct create decide define delete deliver deploy design develop ' +
+    'distribute document draft edit email escalate estimate explore export file finalise finalize ' +
+    'find finish fix follow forward gather get give hire identify implement improve inform install ' +
+    'look take ' +
+    'interview introduce investigate invite launch make measure meet move negotiate open order ' +
+    'organise organize pay phone plan post prepare print process publish purchase push put read ' +
+    'rebuild recruit remind remove rename renew repair replace reply report request research reserve ' +
+    'resolve respond review revise run schedule send set share sign speak start submit summarise ' +
+    'summarize support talk tell test track train translate update upgrade upload use verify visit write'
+  ).split(' '));
+  // Action words that are often nouns or adjectives: "Test results were good", "Open items".
+  const ALSO_NOUNS = new Set((
+    'audit book build call change clean close complete contact copy correct design document draft ' +
+    'email export file find finish fix forward interview launch move open order pay phone plan post ' +
+    'print process purchase push report request research review run schedule set sign start support ' +
+    'test track train update upgrade upload use visit'
+  ).split(' '));
+  // After one of those, these openings show it is an instruction after all.
+  const CLEAR_OBJECT = /^(?:the|an?|all|our|their|his|her|my|your|this|that|these|those|any|each|every|it|them|up|anything|everything|something)\b/i;
+  const NOUN_USE = /^(?:from|with|of|on|in|for|to|at|by|about|and|or|results?|items?|issues?|points?|questions?|meetings?|dates?|status|notes?)\b/i;
+  const STATEMENT = /^(?:\S+\s+){0,2}(?:still|is|was|were|are|has|have|had|went|goes|looks?|looked|seems?|needs?|works?|worked|working|came|took|moved|slipped|delayed|passed|failed|completed|done|approved|rejected|cancelled|postponed|received|sent|shared|signed|agreed|finished|shipped|started|closed|late|good|ready)\b/i;
+  const LEAD_IN = /^(?:(?:yes|ok|okay|so|then|also|and|next|finally|first|please|remember\s+to|(?:don't|do\s+not)\s+forget\s+to)\b[,:]?\s+)+/i;
+  // "Build it" does not say what the task is.
+  const ONLY_A_PRONOUN = /^(?:it|them|this|that|these|those)[\s.!]*$/i;
+
+  // Splits a line into sentences, and into the items of a list written on one line.
+  const SENTENCE_END = /(?<=(?<!\b(?:mr|mrs|ms|dr|st|no|vs|approx|e\.g|i\.e|etc|\p{L}|\d{1,2}))[.!?]["')]*)\s+(?=\p{Lu}|\d{1,2}[.)]\s+\p{L})|(?<=:)\s+(?=\d{1,2}[.)]\s+\p{L})/iu;
+  const LIST_BULLET = /^\s*(?:[-*•◦▪–—]|\d+[.)]\s|\[[ x]?\])/im;
+
   const NAME = /^\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)?$/u;
   const SPEAKER = /^Speaker\s+\d{1,2}$/;
   const GROUP = /^(?:we|i|team)$/i;
@@ -37,7 +70,8 @@ const TaskExtractor = (() => {
     'agreed decided discussed asked hope hoping aim aiming ready due able happy next back up ' +
     'thanks welcome according add talk speak reply respond send move moved switch return listen ' +
     'write go get how what when where who why it this that these those there they he she you ' +
-    'the a an and but if then also no nobody everyone someone action task note decision'
+    'the a an and but if then also no nobody everyone someone action task note decision ' +
+    'meeting meetings notes minutes agenda'
   ).split(' '));
 
   const toIso = (date) => date.toISOString().slice(0, 10);
@@ -95,7 +129,22 @@ const TaskExtractor = (() => {
   }
 
   function isName(text) {
-    return SPEAKER.test(text) || NAME.test(text) && !NOT_NAMES.has(text.split(/\s+/)[0].toLowerCase());
+    if (SPEAKER.test(text)) return true;
+    const words = text.toLowerCase().split(/\s+/);
+    // "Design" and "Support" alone can be teams. "Ask Omar" is an action, not a name.
+    const team = words.length === 1 && (words[0] === 'design' || words[0] === 'support');
+    return NAME.test(text) && !NOT_NAMES.has(words[0]) && (team || !ACTION_WORDS.has(words[0]));
+  }
+
+  // Returns the instruction in "Then send the budget", or null if there is none.
+  function findAction(text) {
+    const action = text.replace(LEAD_IN, '');
+    const [, word, rest] = action.match(/^(\p{L}+)\s+(.+)$/u) || [];
+    if (!word || !ACTION_WORDS.has(word.toLowerCase())) return null;
+    if (/[?:]$/.test(action) || ONLY_A_PRONOUN.test(rest)) return null;
+    if (ALSO_NOUNS.has(word.toLowerCase()) && !CLEAR_OBJECT.test(rest)
+      && (NOUN_USE.test(rest) || STATEMENT.test(rest))) return null;
+    return action;
   }
 
   // Splits "Sara to send the budget" into an owner and the rest.
@@ -115,36 +164,52 @@ const TaskExtractor = (() => {
     const clean = text
       .replace(/\(\s*\)/g, ' ')
       .replace(/\s+/g, ' ')
-      .replace(/\s+([.,;:!?)])/g, '$1')
+      .replace(/\s+([.,;:!?)]+)(?=\s|$)/g, '$1')
       .replace(/^[\s,;:-]+|[\s.,;:-]+$/g, '');
     return clean.charAt(0).toUpperCase() + clean.slice(1);
   }
 
-  function extractLine(line, meetingDate) {
-    const text = line.replace(/’/g, "'").replace(BULLET, '').trim();
+  function extractSentence(sentence, meetingDate, allowActions) {
+    const text = sentence.replace(BULLET, '').trim();
     const labelled = TASK_LABEL.test(text);
     if (!labelled && NOT_TASK.test(text)) return null;
 
     const body = text.replace(TASK_LABEL, '');
     const assignment = splitAssignment(body);
-    const isTask = labelled || assignment
+    const action = allowActions && !assignment ? findAction(body) : null;
+    const isTask = labelled || assignment || action
       || (OBLIGATION.test(body) && !NO_OBLIGATION.test(body))
       || BY_DATE.test(body);
     if (!isTask) return null;
 
-    const due = takeDueDate(assignment ? assignment.rest : body, meetingDate);
+    const due = takeDueDate(assignment ? assignment.rest : action || body, meetingDate);
     const description = tidy(due.text.trim().replace(OPENING_OBLIGATION, '')) || tidy(body);
     if (!description) return null;
     return {
       description,
       owner: assignment ? assignment.owner : null,
-      dueDate: due.dueDate,
-      source: line.replace(BULLET, '').trim()
+      dueDate: due.dueDate
     };
   }
 
+  function extractLine(line, meetingDate, isTitle) {
+    const text = line.replace(/’/g, "'").replace(BULLET, '').trim();
+    // Sentences after "Decision:" or "Note:" explain it, so an action word there is not enough.
+    const allowActions = !isTitle && !NOT_TASK.test(text);
+    const tasks = text.split(SENTENCE_END).map((sentence) => {
+      const task = extractSentence(sentence, meetingDate, allowActions);
+      return task && { ...task, source: sentence.replace(BULLET, '').trim() };
+    }).filter(Boolean);
+    // One task keeps the whole line as its source. Several each show their own sentence.
+    if (tasks.length === 1) tasks[0].source = line.replace(BULLET, '').trim();
+    return tasks;
+  }
+
   function extractTasks(notes, meetingDate) {
-    return notes.split(/\r\n|\r|\n/).map((line) => extractLine(line, meetingDate)).filter(Boolean);
+    const lines = notes.trimStart().split(/\r\n|\r|\n/);
+    // Above a bulleted list, the first line is a title such as "Review meeting", not an action.
+    const titled = suggestTitle(notes) !== '' && LIST_BULLET.test(lines.slice(1).join('\n'));
+    return lines.flatMap((line, index) => extractLine(line, meetingDate, titled && index === 0));
   }
 
   // The first line is the suggested title, unless it is a bullet.
