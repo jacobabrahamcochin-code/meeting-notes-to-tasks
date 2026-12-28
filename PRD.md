@@ -31,7 +31,15 @@ Test the app on five real sets of meeting notes, with private details changed, t
 
 If it misses the first two targets, fix the rules before adding any feature.
 
-**Results so far (27 December 2026):** on three sets of practice notes, the app found 14 of 16 tasks (88%) and made no wrong suggestions. Those notes were written for testing, so the check on five real sets is still open.
+**Results so far (28 December 2026): the accuracy targets are not met.** The app was scored on real notes that software and community teams have published online.
+
+| Notes | Tasks found | Wrong suggestions |
+|---|---|---|
+| Ten sets, before the latest rule changes | 16 of 44 (36%) | 14 of 37 (38%) |
+| The same ten sets, after the changes | 36 of 44 (82%) | 8 of 57 (14%) |
+| **Eight new sets, not seen while changing the rules** | **18 of 30 (60%)** | **10 of 34 (29%)** |
+
+The last row is the fair score, because the rules were tuned on the first ten sets. The rules before these changes scored 17 of 30 (57%) on the same eight sets, with 6 of 28 (21%) wrong. Three faults found in that run were then fixed, which gave 20 of 30 (67%) and 5 of 31 (16%), but those notes were no longer unseen. Claude Code chose the expected tasks before each run, and nobody checked them independently. Notes from the user's own meetings have not been scored.
 
 ## 4. Core feature: find tasks in notes
 
@@ -48,16 +56,21 @@ Rules are checked in this order. Capital letters do not matter, except in names.
 
 | Order | Line | Result |
 |---|---|---|
-| 1 | Starts with "Action:", "Task:" or "To do:" | Task |
+| 1 | Starts with "Action:", "Action item:", "Task:" or "To do:", or is a bullet under a heading such as "Action items" or "Next steps" | Task |
 | 2 | Starts with "Decision:", "Discussed", "Note:" or "FYI" | Not a task |
-| 3 | Starts with a name, "We", "I" or "Team", then "to", "will", "needs to" or "must" | Task, with the name as owner if there is one |
-| 4 | Contains "need to", "needs to" or "must", but not "no need to" or "don't need to" | Task |
+| 3 | Starts with a name, "We", "I" or "Team", then "to", "will", "is going to", "needs to" or "must" | Task, with the name as owner if there is one |
+| 4 | Contains "need to", "needs to" or "must", but not "no need to" or "don't need to". Or says someone "will", "should" or is "planning to" do an action, such as "Will follow up with the vendor" | Task |
 | 5 | Contains "by" followed by a date or weekday | Task |
 | 6 | Starts with a common action word, such as "Send", "Book", "Fix" or "Review" | Task, with "No owner" |
 | 7 | Anything else | Not a task |
 
-- **Name:** one or two words that each start with a capital letter. "We", "I", "Team" and common opening words such as "Need", "Plan" and "Want" are not names. "Speaker" followed by a number, such as "Speaker 2", also counts as a name.
+- **Name:** one or two words that each start with a capital letter, or a handle such as "@sara". "We", "I", "Team" and common opening words such as "Need", "Plan" and "Want" are not names. "Speaker" followed by a number, such as "Speaker 2", also counts as a name.
 - **Owner:** taken from "Name to", "Name will", "Name needs to" or "Name must", including after "Action:". "Must be" does not give an owner, because in "Report must be sent" the report is not a person. "Sara and Omar to ..." gives one task owned by "Sara and Omar". If no name is found, the task shows "No owner".
+- **Owner above a list:** in "Sara will:" followed by bullets, Sara owns each task found below. "Sara:" or "Sara" alone works the same way if Sara is listed under "Attendees" or "Present". Otherwise the word could be a topic, such as "Website:", so no owner is set.
+- **Owner before a colon:** "Sara: send the budget" gives Sara as the owner if Sara is a listed attendee or the line is under "Action items". Otherwise it is still a task, with "Sara:" left in the text and "No owner".
+- **Not a commitment:** "Sara will be away", "Sara will not attend", questions, and lines such as "people who need to travel" are not tasks.
+- **Under "Action items":** each main bullet is one task. Bullets nested below it follow the normal rules.
+- **Headings and attendees:** Markdown headings (lines starting with "#") and lists of attendees are never tasks.
 - **Action words:** a fixed list in `js/extract.js`. "Please", "Then", "Yes,", "Remember to" and similar openings before the word are skipped. These are not tasks: a question, a heading that ends in a colon, "Build it" with nothing more specific, and a line where the word is really a noun, such as "Test results were good" or "Update from Omar".
 - **After "Decision:", "Discussed", "Note:" or "FYI":** later sentences on the same line do not count as tasks because of an action word alone.
 - **Title:** when the first line is a title above a bulleted list, an action word in it does not make it a task. "Meeting", "Notes", "Minutes" and "Agenda" are not names.
@@ -188,7 +201,7 @@ Weekly Ops Meeting - 12 Jan
 
 **Everything else.** A tick means it was checked during building, in a desktop browser. The rest are still to be done or fully checked.
 
-- [ ] The targets in "How we will know it works" are met.
+- [ ] The targets in "How we will know it works" are met. Tested on real notes on 28 December 2026 and **not met**: see section 3.
 - [x] Tasks can be edited, removed and added during review, and only saved ones appear in Tasks.
 - [x] A missed task can be added to a saved meeting, and saved tasks can be edited.
 - [x] Meetings, tasks and done status are unchanged after a refresh and a browser restart.
