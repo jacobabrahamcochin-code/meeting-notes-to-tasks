@@ -45,7 +45,7 @@ The last row is the fair score, because the rules were tuned on the first ten se
 
 1. The user pastes notes and selects **Extract tasks**.
 2. The app applies built-in rules to each line. It does not use AI or send the notes anywhere.
-3. A review list shows the tasks found. The user can edit, remove or add tasks.
+3. A review list shows the tasks found. The user can edit, remove or add tasks. Below it, every other line of the notes is listed as "not picked as tasks", with an **Add** button.
 4. Nothing is saved until the user selects **Save tasks**.
 
 Expected input is short, rough English bullets. A line with several sentences is checked one sentence at a time, so it can give more than one task.
@@ -75,6 +75,15 @@ Rules are checked in this order. Capital letters do not matter, except in names.
 - **After "Decision:", "Discussed", "Note:" or "FYI":** later sentences on the same line do not count as tasks because of an action word alone.
 - **Title:** when the first line is a title above a bulleted list, an action word in it does not make it a task. "Meeting", "Notes", "Minutes" and "Agenda" are not names.
 - **Description:** bullet marks, labels such as "Action:", the owner and the due date are removed. "Sara to send revised budget by Friday" becomes "Send revised budget".
+
+### Lines not picked as tasks
+
+The rules miss some tasks, so the review screen shows what they left out.
+
+- The list has every line that gave no task. When a line gives several tasks, any sentence left over is listed too. Only the title, headings the rules used (such as "Attendees" or "Action items") and lines with no words are left out.
+- **Add** puts the line at the end of the review list, worded as in the notes, with "No owner" and "No date" until the user fills them in.
+- Removing an added task puts its line back in the list.
+- Lines that are not added are not saved as tasks. They stay in the meeting's original notes.
 
 ### Rules for dates
 
@@ -203,6 +212,7 @@ Weekly Ops Meeting - 12 Jan
 
 - [ ] The targets in "How we will know it works" are met. Tested on real notes on 28 December 2026 and **not met**: see section 3.
 - [x] Tasks can be edited, removed and added during review, and only saved ones appear in Tasks.
+- [x] Every line not picked as a task is listed in review and can be added.
 - [x] A missed task can be added to a saved meeting, and saved tasks can be edited.
 - [x] Meetings, tasks and done status are unchanged after a refresh and a browser restart.
 - [x] Owner and status filters work alone and together.

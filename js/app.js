@@ -14,6 +14,8 @@
   const meetingTitle = byId('meeting-title');
   const meetingDate = byId('meeting-date');
   const reviewList = byId('review-list');
+  const skippedPanel = byId('skipped');
+  const skippedList = byId('skipped-list');
   const saveButton = byId('save-tasks');
   const saveError = byId('save-error');
   const messageBar = byId('message-bar');
@@ -560,8 +562,12 @@
   }
 
   function extract() {
-    const tasks = TaskExtractor.extractTasks(notes.value, meetingDate.value);
+    const { tasks, skipped } = TaskExtractor.readNotes(notes.value, meetingDate.value);
     foundCount = tasks.length;
+    skippedList.replaceChildren(...skipped.map(skippedLine));
+    skippedPanel.open = true;
+    byId('skipped-status').textContent = '';
+    renderSkippedCount();
     reviewList.replaceChildren(...tasks.map(reviewRow));
     listEdited = false;
     openReview();
@@ -663,7 +669,46 @@
 
   // ---- New meeting, step 2: review ----
 
-  function reviewRow(task = {}) {
+  // Lines of the notes that were not picked as tasks. Adding one hides it here, and removing
+  // that task again brings it back, so no line is ever lost.
+  function skippedLine(text) {
+    const item = element('li', 'skipped-line');
+    const add = element('button', 'button button-secondary', 'Add');
+    add.type = 'button';
+    add.setAttribute('aria-label', `Add: ${text}`);
+    add.addEventListener('click', () => {
+      const lines = [...skippedList.children].filter((line) => !line.hidden);
+      const next = lines[lines.indexOf(item) + 1] || lines[lines.indexOf(item) - 1];
+      const { top } = item.getBoundingClientRect();
+      reviewList.append(reviewRow({ description: text }, () => {
+        item.hidden = false;
+        renderSkippedCount();
+      }));
+      fitDescriptions();
+      item.hidden = true;
+      listEdited = true;
+      renderSkippedCount();
+      updateSaveButton();
+      byId('skipped-status').textContent = `Added to your task list: ${text}`;
+      if (next) {
+        // The new task pushes this list down, so scroll to keep the next line under the finger.
+        window.scrollBy(0, next.getBoundingClientRect().top - top);
+        next.querySelector('button').focus({ preventScroll: true });
+      } else {
+        byId('add-task').focus();
+      }
+    });
+    item.append(element('span', '', text), add);
+    return item;
+  }
+
+  function renderSkippedCount() {
+    const count = [...skippedList.children].filter((line) => !line.hidden).length;
+    skippedPanel.hidden = count === 0;
+    byId('skipped-title').textContent = `${count} ${count === 1 ? 'line' : 'lines'} not picked as tasks`;
+  }
+
+  function reviewRow(task = {}, onRemove = () => {}) {
     const row = taskFields(task, () => {
       listEdited = true;
       nameRemoveButton();
@@ -683,6 +728,7 @@
     remove.addEventListener('click', () => {
       const neighbour = row.nextElementSibling || row.previousElementSibling;
       row.remove();
+      onRemove();
       listEdited = true;
       updateSaveButton();
       (neighbour ? neighbour.querySelector('[data-remove]') : byId('add-task')).focus();
@@ -706,6 +752,8 @@
     listEdited = false;
     titleTyped = false;
     reviewList.replaceChildren();
+    skippedList.replaceChildren();
+    renderSkippedCount();
     notes.value = '';
     meetingDate.value = todayIso();
     notesChanged();

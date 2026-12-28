@@ -132,6 +132,12 @@
       </div>
       <ul class="task-list" id="review-list"></ul>
       <button type="button" class="button button-secondary" id="add-task">Add task</button>
+      <details class="skipped" id="skipped" open hidden>
+        <summary id="skipped-title"></summary>
+        <p class="hint">Check these before you save. Lines you add join the task list above, where you can set an owner and date.</p>
+        <ul id="skipped-list"></ul>
+      </details>
+      <p class="visually-hidden" id="skipped-status" role="status"></p>
       <div class="save-row">
         <button type="button" class="button button-primary" id="save-tasks">Save tasks</button>
         <p class="error" id="save-error" role="alert" hidden></p>

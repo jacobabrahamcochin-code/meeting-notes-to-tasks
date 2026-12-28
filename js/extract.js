@@ -256,19 +256,29 @@ const TaskExtractor = (() => {
     };
   }
 
+  // Returns the tasks in a line, and any text in it that the user will not see in a task.
   function extractLine(line, meetingDate, isTitle, context) {
     const text = line.replace(/’/g, "'").replace(BULLET, '').trim();
     // Sentences after "Decision:" or "Note:" explain it, so an action word there is not enough.
     const allowActions = !isTitle && !NOT_TASK.test(text);
     // A bullet under "Action items" is one task, with any later sentences as its detail.
     const sentences = context.listed ? [text] : text.split(SENTENCE_END);
-    const tasks = sentences.map((sentence) => {
+    const tasks = [];
+    const skipped = [];
+    sentences.forEach((sentence) => {
       const task = extractSentence(sentence, meetingDate, allowActions, context);
-      return task && { ...task, source: sentence.replace(BULLET, '').trim() };
-    }).filter(Boolean);
+      const source = sentence.replace(BULLET, '').trim();
+      if (task) tasks.push({ ...task, source });
+      else skipped.push(source);
+    });
+    const whole = line.replace(BULLET, '').trim();
+    if (!tasks.length) return { tasks, skipped: [whole] };
     // One task keeps the whole line as its source. Several each show their own sentence.
-    if (tasks.length === 1) tasks[0].source = line.replace(BULLET, '').trim();
-    return tasks;
+    if (tasks.length === 1) {
+      tasks[0].source = whole;
+      return { tasks, skipped: [] };
+    }
+    return { tasks, skipped };
   }
 
   // Adds the people in "Sara Jones (SJ, @sara), Omar" to the set of known names.
@@ -283,7 +293,9 @@ const TaskExtractor = (() => {
     text.replace(/\([^)]*\)/g, '').split(/,|;|\s+and\s+|\s[-–—]\s/).forEach((name) => add(name.trim()));
   }
 
-  function extractTasks(notes, meetingDate) {
+  // Returns the tasks, and every other line of the notes so the user can check nothing was missed.
+  // Left out of both: the title, headings the rules used, and lines with no words.
+  function readNotes(notes, meetingDate) {
     const lines = notes.trimStart().split(/\r\n|\r|\n/);
     // Above a bulleted list, the first line is a title such as "Review meeting", not an action.
     const titled = suggestTitle(notes) !== '' && LIST_BULLET.test(lines.slice(1).join('\n'));
@@ -291,10 +303,15 @@ const TaskExtractor = (() => {
     let section = '';
     let listIndent = null;
     let owner = null;
+    const tasks = [];
+    const skipped = [];
+    const skip = (line) => {
+      if (/[\p{L}\d]/u.test(line)) skipped.push(line.replace(HEADING, '').replace(BULLET, '').trim());
+    };
 
-    return lines.flatMap((line, index) => {
+    lines.forEach((line, index) => {
       const text = line.replace(/’/g, "'").replace(HEADING, '').replace(BULLET, '').replace(/^[*_]+|[*_]+$/g, '').trim();
-      if (!text) return [];
+      if (!text) return;
       const bullet = line.match(BULLET)[0].trim() !== '' && !HEADING.test(line);
       const indent = line.match(/^\s*/)[0].replace(/\t/g, '    ').length;
 
@@ -303,9 +320,12 @@ const TaskExtractor = (() => {
       if (attendance || ACTION_HEADING.test(text)) {
         // Names on the same line end there. Names listed below run to the end of the list.
         section = attendance ? (attendance[1] ? '' : 'people') : 'actions';
-        if (attendance && attendance[1]) addPeople(people, attendance[1]);
+        if (attendance && attendance[1]) {
+          addPeople(people, attendance[1]);
+          skip(line);
+        }
         listIndent = null;
-        return [];
+        return;
       }
 
       // "Sara:", "Sara will:" or, for someone at the meeting, "Sara" alone above a list.
@@ -317,22 +337,31 @@ const TaskExtractor = (() => {
       if (listFollows && section !== 'people' && isName(name)
         && (person || (mark && (section === 'actions' || /will|to/i.test(mark))))) {
         owner = { name, indent: bullet ? indent : -1 };
-        return [];
+        return;
       }
 
       if (!bullet) section = '';
       if (section === 'people') {
         addPeople(people, text);
-        return [];
+        skip(line);
+        return;
       }
       // Headings name a topic, even when they start with an action word.
-      if (HEADING.test(line)) return [];
+      if (HEADING.test(line)) {
+        if (index > 0) skip(line);
+        return;
+      }
       // Bullets nested under an action are usually its details, so the normal rules decide.
       if (listIndent === null) listIndent = indent;
       const listed = section === 'actions' && (indent <= listIndent || owner !== null) && !NOTHING.test(text) && !/:$/.test(text);
-      return extractLine(line, meetingDate, titled && index === 0, { owner: owner && owner.name, listed, people });
+      const found = extractLine(line, meetingDate, titled && index === 0, { owner: owner && owner.name, listed, people });
+      tasks.push(...found.tasks);
+      if (index > 0 || !suggestTitle(notes)) found.skipped.forEach(skip);
     });
+    return { tasks, skipped };
   }
+
+  const extractTasks = (notes, meetingDate) => readNotes(notes, meetingDate).tasks;
 
   // The first line is the suggested title, unless it is a bullet.
   function suggestTitle(notes) {
@@ -340,5 +369,5 @@ const TaskExtractor = (() => {
     return firstLine.match(BULLET)[0].trim() ? '' : firstLine.trim();
   }
 
-  return { extractTasks, suggestTitle };
+  return { readNotes, extractTasks, suggestTitle };
 })();

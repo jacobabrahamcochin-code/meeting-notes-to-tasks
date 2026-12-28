@@ -167,12 +167,22 @@ The sketches below show what goes where. Colours, panels and labels follow secti
 |                                                            |
 | [Add task]                                                 |
 |                                                            |
+| v 2 lines not picked as tasks                              |
+| Check these before you save. ...                           |
+| ---------------------------------------------------------- |
+| Discussed Q1 budget                                  [Add] |
+| ---------------------------------------------------------- |
+| We still need a website                              [Add] |
+|                                                            |
 | [Save tasks]                                               |
 ```
 
 - The meeting date is always shown under the screen title, so a wrong one is noticed before saving.
 - All fields can be edited straight away. The task field grows so long text is never cut off.
 - The original line is shown under each task so it is easy to check.
+- Lines not picked as tasks sit between the review list and **Save tasks**, so they are seen before saving. The list starts open and can be closed. It is hidden when there is nothing in it.
+- Lines are muted text between thin dividers, not cards, so they do not look like tasks. **Add** is a secondary button.
+- After **Add**, the page scrolls so the next line stays where the last one was, unless the page has no more room to scroll. No message bar is shown, because it would cover the next button. Screen readers hear "Added to your task list".
 - **Back to notes** keeps the notes. Finding tasks again replaces the review list, and the app warns first if the list was edited.
 - After saving, the app opens Tasks and confirms how many were saved.
 
